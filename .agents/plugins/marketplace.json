@@ -1,0 +1,40 @@
+{
+  "name": "kkaji-public",
+  "plugins": [
+    {
+      "name": "agentic-core",
+      "source": {
+        "source": "local",
+        "path": "./plugins/agentic-core"
+      }
+    },
+    {
+      "name": "agentic-runtime-development",
+      "source": {
+        "source": "local",
+        "path": "./plugins/agentic-runtime-development"
+      }
+    },
+    {
+      "name": "communication",
+      "source": {
+        "source": "local",
+        "path": "./plugins/communication"
+      }
+    },
+    {
+      "name": "general",
+      "source": {
+        "source": "local",
+        "path": "./plugins/general"
+      }
+    },
+    {
+      "name": "software-development",
+      "source": {
+        "source": "local",
+        "path": "./plugins/software-development"
+      }
+    }
+  ]
+}

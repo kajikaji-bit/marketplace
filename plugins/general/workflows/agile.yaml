@@ -1,0 +1,33 @@
+name: agile
+description: |
+  問題は何か・何をするか・どう進めるかを合意しながら課題解決を行う
+
+rules:
+  - general
+  - workspace
+
+steps:
+  - name: 01-setup
+    description: |
+      タスクの作業用ディレクトリと Herdr のタブを規約どおりに揃え、Hunk コメントの監視を始める
+    using:
+      - herdr
+      - monitor-hunk-comments
+
+  - name: 02-planning
+    description: |
+      目的を定める
+    rules:
+      - sprint-planning
+    artifacts:
+      - goal.md
+    approval: required
+
+  - name: 03-planning
+    description: |
+      目標を設定する
+    rules:
+      - sprint-planning
+    read:
+      - 02-planning/goal.md
+    approval: required
