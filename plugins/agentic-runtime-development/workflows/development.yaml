@@ -1,0 +1,332 @@
+name: development
+description: |
+  要求から出荷までを段階的に進める
+
+rules:
+  - general
+  - workspace
+
+steps:
+  - name: 01-setup
+    description: |
+      タスクの作業用ディレクトリと Herdr のタブを規約どおりに揃え、Hunk コメントの監視を始める
+
+  - name: 02-kickoff
+    description: |
+      今回のタスクが属する領域を確認する
+    read:
+      - wiki/software-development/templates/kickoff.md
+    artifacts:
+      - kickoff.md
+    approval: required
+
+  - name: 03-planning
+    description: |
+      対象領域で使う用語と用語集、必要な工程と参照資料を定め、対象ワークスペースの workflow.yaml の未着手部分へ反映する
+      用語集は必要な工程の read に設定し、不要な工程を削除した場合は後続の成果物参照と番号を整える
+      既存の成果物で代替する場合はその参照先を定め、必要な成果物を残る工程で作る場合は artifacts と read を揃える
+      着手済みの工程は変更せず、カタログのワークフローと共有ルールは変更しない
+    read:
+      - wiki/general/templates/task-design.md
+      - 02-kickoff/kickoff.md
+    artifacts:
+      - planning.md
+    approval: required
+
+  - name: 04-requirements
+    description: |
+      利用者の要求と対象範囲を定める
+    agent: product-manager
+    read:
+      - wiki/software-development/templates/user-requirements.md
+    checks:
+      - out-of-scope
+    artifacts:
+      - user-requirements.md
+    approval: required
+
+  - name: 05-modelling
+    description: |
+      対象の領域で起きるイベントを洗い出して時系列に並べ、用語を揃え、要求を磨き込む
+    agent: domain-expert
+    read:
+      - wiki/software-development/templates/domain-events.md
+      - wiki/software-development/templates/glossary.md
+      - wiki/software-development/templates/user-requirements.md
+      - 04-requirements/user-requirements.md
+    checks:
+      - out-of-scope
+    artifacts:
+      - domain-events.md
+      - glossary.md
+      - user-requirements.md
+    approval: required
+
+  - name: 06-update-glossary
+    description: |
+      ビッグピクチャーで揃えた用語を、用語集の正本へ反映する
+      用語集を新しく作ったときは、その用語で対象を呼ぶ後工程のステップの読むものへ、その用語集を足す
+    read:
+      - wiki/software-development/templates/glossary.md
+      - 05-modelling/glossary.md
+
+  - name: 07-requirements
+    description: |
+      要求を満たす機能、品質、制約をシステム要件として定める
+    agent: product-manager
+    read:
+      - wiki/software-development/glossary.md
+      - wiki/software-development/templates/system-requirements.md
+      - 05-modelling/user-requirements.md
+      - 05-modelling/glossary.md
+    checks:
+      - out-of-scope
+    artifacts:
+      - system-requirements.md
+    approval: required
+
+  - name: 08-modelling
+    description: |
+      各イベントを起こすコマンドと実行主体、集約を定め、用語を更新し、システム要件を磨き込む。用語を足すか改めたら `wiki/<ドメイン>/` の用語集も同じ定義に直す
+    agent: domain-expert
+    read:
+      - wiki/software-development/glossary.md
+      - wiki/software-development/templates/process-flow.md
+      - wiki/software-development/templates/glossary.md
+      - wiki/software-development/templates/system-requirements.md
+      - 05-modelling/domain-events.md
+      - 05-modelling/glossary.md
+      - 07-requirements/system-requirements.md
+    checks:
+      - out-of-scope
+      - glossary-synced
+    artifacts:
+      - process-flow.md
+      - glossary.md
+      - system-requirements.md
+    approval: required
+
+  - name: 09-architecture-design
+    description: |
+      言語・フレームワーク・インフラを選定し、システムの境界、全体構成、主要な責務分担と共通方針をアーキテクチャ設計として定める
+    agent: architect
+    read:
+      - wiki/software-development/glossary.md
+      - wiki/software-development/templates/architecture-design.md
+      - wiki/software-development/templates/design-decision.md
+      - 08-modelling/system-requirements.md
+      - 08-modelling/process-flow.md
+      - 08-modelling/glossary.md
+      - 05-modelling/domain-events.md
+    artifacts:
+      - architecture-design.md
+    approval: required
+
+  - name: 10-e2e-test-design
+    description: |
+      利用者の要求の達成を判定する受け入れテストケースの一覧を作る
+    agent: qa-engineer
+    rules:
+      - writing-test-case
+    read:
+      - 08-modelling/glossary.md
+      - 05-modelling/user-requirements.md
+      - 08-modelling/system-requirements.md
+      - 08-modelling/process-flow.md
+      - 09-architecture-design/architecture-design.md
+    artifacts:
+      - acceptance-test-cases.md
+    approval: required
+
+  - name: 11-e2e-test-design
+    description: |
+      受け入れテストケースの一覧と同じ順序・対応で、各ケースの前提、具体的な操作、操作ごとの期待値を定める
+    agent: qa-engineer
+    read:
+      - wiki/software-development/glossary.md
+      - wiki/software-development/templates/test-case-details.md
+      - wiki/software-development/samples/testing/test-case-details.md
+      - 10-e2e-test-design/acceptance-test-cases.md
+      - 05-modelling/user-requirements.md
+      - 08-modelling/glossary.md
+      - 08-modelling/system-requirements.md
+      - 08-modelling/process-flow.md
+      - 09-architecture-design/architecture-design.md
+    artifacts:
+      - acceptance-test-details.md
+    approval: required
+
+  - name: 12-write-e2e-test
+    description: |
+      テストケース詳細の操作と期待値に基づき、要求の達成を判定する受け入れテストを E2E のシェルスクリプトとして書く
+    agent: qa-engineer
+    read:
+      - 11-e2e-test-design/acceptance-test-details.md
+      - 10-e2e-test-design/acceptance-test-cases.md
+      - wiki/software-development/glossary.md
+      - wiki/software-development/templates/e2e-api-test.sh
+      - wiki/software-development/templates/e2e-cli-test.sh
+      - wiki/software-development/templates/e2e-web-test.sh
+      - wiki/software-development/examples/e2e-test.md
+      - 05-modelling/user-requirements.md
+      - 08-modelling/glossary.md
+      - 08-modelling/system-requirements.md
+      - 08-modelling/process-flow.md
+      - 09-architecture-design/architecture-design.md
+    checks:
+      - acceptance-test-coverage
+      - system-requirement-coverage
+    approval: required
+
+  - name: 13-interface-design
+    description: |
+      画面・API・CLI と外部システムとのやり取りの入出力、振る舞い、失敗時の挙動をインターフェース設計として定める
+    agent: architect
+    read:
+      - wiki/software-development/glossary.md
+      - 09-architecture-design/architecture-design.md
+      - wiki/software-development/templates/interface-design.md
+      - wiki/software-development/templates/endpoint.md
+      - wiki/software-development/templates/design-decision.md
+      - 08-modelling/system-requirements.md
+      - 08-modelling/process-flow.md
+      - 08-modelling/glossary.md
+      - 05-modelling/domain-events.md
+    artifacts:
+      - interface-design.md
+    approval: required
+
+  - name: 14-unit-test-design
+    description: |
+      個々のコンポーネントが保証する振る舞いをテストケースの一覧にする
+    agent: developer
+    rules:
+      - writing-test-case
+    read:
+      - 08-modelling/glossary.md
+      - 08-modelling/system-requirements.md
+      - 08-modelling/process-flow.md
+      - 09-architecture-design/architecture-design.md
+      - 13-interface-design/interface-design.md
+    artifacts:
+      - unit-test-cases.md
+    approval: required
+
+  - name: 15-component-design
+    description: |
+      コンポーネントの責務と、操作の入出力および振る舞いが変わる条件をコンポーネント設計として定める
+    agent: architect
+    read:
+      - 14-unit-test-design/unit-test-cases.md
+      - wiki/software-development/glossary.md
+      - wiki/software-development/templates/component-design.md
+      - wiki/software-development/templates/component-summary.md
+      - wiki/software-development/templates/component-reference.md
+      - wiki/software-development/templates/design-decision.md
+      - 09-architecture-design/architecture-design.md
+      - 13-interface-design/interface-design.md
+    artifacts:
+      - component-design.md
+    approval: required
+
+  - name: 16-write-unit-test
+    description: |
+      個々のコンポーネントを単独で検証する単体テストのコードを書く
+    agent: developer
+    read:
+      - 14-unit-test-design/unit-test-cases.md
+      - wiki/software-development/examples/minitest.md
+      - wiki/software-development/glossary.md
+      - 09-architecture-design/architecture-design.md
+      - 13-interface-design/interface-design.md
+      - 15-component-design/component-design.md
+    approval: required
+
+  - name: 17-implementation
+    description: |
+      作成済みのテストが通るように実装する
+    agent: developer
+    rules:
+      - ruby-readability
+    read:
+      - wiki/software-development/examples/minitest.md
+      - wiki/software-development/glossary.md
+      - 09-architecture-design/architecture-design.md
+      - 13-interface-design/interface-design.md
+      - 15-component-design/component-design.md
+    artifacts:
+      - implementation.md
+    approval: required
+
+  - name: 18-run-unit-test
+    description: |
+      単体テストを実行する
+    agent: developer
+    read:
+      - wiki/software-development/glossary.md
+    checks:
+      - test-passing
+    artifacts:
+      - unit-test-report.md
+
+  - name: 19-run-e2e-test
+    description: |
+      受け入れテストを実行し、要求の達成を判定する
+    agent: qa-engineer
+    using:
+      - verification
+    read:
+      - wiki/software-development/glossary.md
+      - 05-modelling/user-requirements.md
+    checks:
+      - acceptance-test-record
+    artifacts:
+      - acceptance-test-report.md
+    approval: required
+
+  - name: 20-delivery
+    description: |
+      変更を main へ届ける
+    read:
+      - wiki/software-development/glossary.md
+      - 05-modelling/user-requirements.md
+      - 09-architecture-design/architecture-design.md
+      - 13-interface-design/interface-design.md
+      - 17-implementation/implementation.md
+      - 18-run-unit-test/unit-test-report.md
+      - 19-run-e2e-test/acceptance-test-report.md
+
+  - name: 21-closing
+    description: |
+      作成した計画前のタスクと、タスクの外へ残したものをまとめる
+    read:
+      - wiki/software-development/glossary.md
+      - wiki/software-development/templates/closing.md
+    artifacts:
+      - closing.md
+
+  - name: 22-suggestion
+    description: |
+      このタスクで起きた摩擦と手戻りから、アセットへ反映する改善を提案する
+    rules:
+      - asset-selection
+    read:
+      - wiki/agent-development/templates/asset-update-suggestion.md
+    artifacts:
+      - asset-update-suggestion.md
+    approval: required
+
+  - name: 23-updating
+    description: |
+      承認された提案のとおりにアセットを更新する
+    read:
+      - 22-suggestion/asset-update-suggestion.md
+    artifacts:
+      - asset-updates.md
+    approval: required
+
+  - name: 24-delivery
+    description: |
+      更新したアセットを main へ届ける
+    read:
+      - 23-updating/asset-updates.md

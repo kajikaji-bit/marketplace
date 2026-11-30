@@ -1,0 +1,28 @@
+{
+  "name": "kkaji-public",
+  "owner": {
+    "name": "Kaji Keisuke"
+  },
+  "plugins": [
+    {
+      "name": "agentic-core",
+      "source": "./plugins/agentic-core"
+    },
+    {
+      "name": "agentic-runtime-development",
+      "source": "./plugins/agentic-runtime-development"
+    },
+    {
+      "name": "communication",
+      "source": "./plugins/communication"
+    },
+    {
+      "name": "general",
+      "source": "./plugins/general"
+    },
+    {
+      "name": "software-development",
+      "source": "./plugins/software-development"
+    }
+  ]
+}
